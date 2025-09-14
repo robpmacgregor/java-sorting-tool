@@ -1,0 +1,17 @@
+type: edu
+files:
+  - name: src/sorting/Main.java
+    visible: true
+    learner_created: false
+  - name: test/common/SortingToolStage1Test.kt
+    visible: false
+    learner_created: false
+  - name: build.gradle
+    visible: true
+    learner_created: false
+feedback_link: https://hyperskill.org/projects/45/stages/239/implement#comment
+status: Solved
+feedback:
+  message: Congratulations!
+  time: "Sun, 14 Sep 2025 06:41:58 UTC"
+record: -1
