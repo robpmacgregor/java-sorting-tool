@@ -69,6 +69,35 @@ class LongParser extends DataTypeParser<Long> {
     }
 }
 
+class IntegerParser extends DataTypeParser<Integer> {
+
+    @Override
+    protected Integer parse(String s) {
+        return Integer.valueOf(s);
+    }
+
+    @Override
+    public void addValue(Integer value) {
+        list.add(value);
+    }
+
+    @Override
+    public void sort() {
+        list.sort(Comparator.naturalOrder());
+    }
+
+    @Override
+    public String output() {
+        sort();
+        return String.format("Total numbers: %d.%n" +
+                        "Sorted data: %s",
+                getCount(),
+                list.stream()
+                        .map(String::valueOf)
+                        .reduce("",(acc, next) -> acc + next + " "));
+    }
+}
+
 class LineParser extends DataTypeParser<String> {
 
     @Override
@@ -131,24 +160,34 @@ class WordParser extends DataTypeParser<String> {
 
 public class Main {
     public static void main(final String[] args) {
+        if (Arrays.asList(args).contains("-sortIntegers")) {
+            parse("integers");
+        } else if(args.length == 0 || args[0].equals("-dataType")) {
+            parse(args.length == 0 ? "word" : args[1]);
+        }
+    }
 
-        String type = (args.length < 2 || !args[0].equals("-dataType"))
-                ? "word"
-                : args[1];
+    private static void parse(String dataType) {
 
         Parsable parser;
         Scanner scanner = new Scanner(System.in);
 
-        if (type.equals("line")) {
+        if (dataType.equals("line")) {
             parser = new LineParser();
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine();
                 parser.addFromString(line);
             }
-        } else if (type.equals("long")) {
+        } else if (dataType.equals("long")) {
             parser = new LongParser();
             while (scanner.hasNextLong()) {
                 long number = scanner.nextLong();
+                parser.addFromString(String.valueOf(number));
+            }
+        } else if (dataType.equals("integers")) {
+            parser = new IntegerParser();
+            while (scanner.hasNext()) {
+                int number = scanner.nextInt();
                 parser.addFromString(String.valueOf(number));
             }
         } else {
@@ -161,6 +200,5 @@ public class Main {
 
         parser.sort();
         System.out.println(parser.output());
-
     }
 }
