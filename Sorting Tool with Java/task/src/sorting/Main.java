@@ -1,5 +1,9 @@
 package sorting;
 
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -202,6 +206,22 @@ class ArgParser {
             }
         }
     }
+    public Optional<String> get(String key) {
+        Optional<AbstractMap.SimpleEntry<String, Optional<String>>> first = args.stream()
+                .filter(arg -> arg.getKey().equals(key))
+                .findFirst();
+
+        if (first.isEmpty()) {
+            return Optional.empty();
+        }
+
+        if (first.get().getValue().isEmpty()) {
+            return Optional.of("");
+        }
+
+        return first.get().getValue();
+
+    }
 
     public String getOrDefault(String key, String defaultString) {
         Optional<AbstractMap.SimpleEntry<String, Optional<String>>> first = args.stream()
@@ -228,16 +248,27 @@ public class Main {
 
             String dataType = argParser.getOrDefault("-dataType", "word");
             String sortingType = argParser.getOrDefault("-sortingType", "natural");
+            Optional<String> inputFile = argParser.get("-inputFile");
+            Optional<String> outputFile = argParser.get("-outputFile");
 
-            parse(dataType, sortingType);
+
+
+            parse(dataType, sortingType, inputFile, outputFile);
         } catch (IllegalArgumentException e){
             System.out.println(e.getMessage());
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
         }
     }
 
-    private static void parse(String dataType, String sortingType) {
+    private static void parse(String dataType, String sortingType, Optional<String> inputFile, Optional<String> outputFile) throws FileNotFoundException {
         Parsable parser;
         Scanner scanner = new Scanner(System.in);
+
+        if (inputFile.isPresent()) {
+            File file = new File(inputFile.get());
+            scanner = new Scanner(file);
+        }
 
         switch (dataType) {
             case "line" -> {
@@ -274,6 +305,14 @@ public class Main {
             }
         }
         parser.sort(sortingType);
-        System.out.println(parser.output());
+        if (outputFile.isPresent()) {
+            try (FileWriter fileWriter = new FileWriter(outputFile.get())) {
+                fileWriter.write(parser.output());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            System.out.println(parser.output());
+        }
     }
 }
