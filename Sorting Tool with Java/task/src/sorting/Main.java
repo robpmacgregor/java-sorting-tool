@@ -1,14 +1,21 @@
 package sorting;
 
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 interface Parsable {
     void addFromString(String s);
-    void sort();
+    void sort(String sortingType);
     String output();
 }
 
-abstract class DataTypeParser<T> implements Parsable{
-    ArrayList<T> list = new ArrayList<>();
+abstract class DataTypeParser<T extends Comparable<? super T>> implements Parsable{
+    protected ArrayList<T> list = new ArrayList<>();
+    protected ArrayList<Map.Entry<T, Long[]>> sortedByCount = new ArrayList<>();
+    protected String sortingType = "natural";
+    protected String outputType = "numbers";
 
     abstract public void addValue(T value);
     abstract protected T parse(String s);
@@ -35,9 +42,65 @@ abstract class DataTypeParser<T> implements Parsable{
     public long getMaxPercentage() {
         return (int) ((double) getMaxCount() / getCount() * 100);
     }
-    abstract public void sort();
 
-    abstract public String output();
+    public void sort(String sortingType) {
+        this.sortingType = sortingType;
+        if (this.sortingType.equals("byCount")) {
+            sortByCount();
+        } else {
+            sortByNaturalOrder();
+        }
+    }
+
+    public String output() {
+        String output = "";
+        if (sortingType.equals("natural")) {
+            output = String.format("Total %s: %d.%n" +
+                            "Sorted data: %s",
+                    outputType,
+                    getCount(),
+                    getList().stream()
+                            .map(String::valueOf)
+                            .reduce("", (acc, nxt) -> acc + nxt + (outputType.equals("lines") ? "\n" : " "))
+            );
+        } else {
+            output = String.format("Total %s: %d.%n" +
+                            "%s",
+                    outputType,
+                    getCount(),
+                    getSortByCount()
+                            .stream()
+                            .map(entry -> String.valueOf(entry.getKey()) + ": " + entry.getValue()[0] + " times, " + entry.getValue()[1] +"%")
+                            .reduce("", (acc, nxt) -> acc + nxt + "\n")
+
+            ).trim();
+        }
+        return output;
+    }
+    abstract protected void sortByNaturalOrder();
+
+    protected ArrayList<T> getList() {
+        return list;
+    }
+
+    protected ArrayList<Map.Entry<T, Long[]>> getSortByCount() {
+        return sortedByCount;
+    }
+
+    protected void sortByCount() {
+         sortedByCount = list.stream()
+        .collect(Collectors.collectingAndThen(
+                Collectors.groupingBy(Function.identity(),Collectors.counting()),
+                m -> m.entrySet().stream()
+                        .map(e -> {
+                            long percent = (int) ((double) e.getValue() / getCount() * 100);
+                            return new AbstractMap.SimpleEntry<>(e.getKey(), new Long[]{e.getValue(), percent});
+                        })
+                        .collect(Collectors.toCollection(ArrayList::new))
+
+        ));
+         sortedByCount.sort((ent1, ent2) -> ent2.getValue()[0] < ent1.getValue()[0] ? 1 :ent2.getValue()[0] > ent1.getValue()[0] ? -1 : ent1.getKey().compareTo(ent2.getKey()));
+    }
 }
 
 class LongParser extends DataTypeParser<Long> {
@@ -53,19 +116,8 @@ class LongParser extends DataTypeParser<Long> {
     }
 
     @Override
-    public void sort() {
+    public void sortByNaturalOrder() {
         list.sort(Comparator.naturalOrder());
-    }
-
-    @Override
-    public String output() {
-        return String.format("Total numbers: %d.%n" +
-                        "The greatest number: %d (%d time(s), %d%%).",
-                getCount(),
-                getMax(),
-                getMaxCount(),
-                getMaxPercentage()
-        );
     }
 }
 
@@ -82,23 +134,13 @@ class IntegerParser extends DataTypeParser<Integer> {
     }
 
     @Override
-    public void sort() {
+    public void sortByNaturalOrder() {
         list.sort(Comparator.naturalOrder());
-    }
-
-    @Override
-    public String output() {
-        sort();
-        return String.format("Total numbers: %d.%n" +
-                        "Sorted data: %s",
-                getCount(),
-                list.stream()
-                        .map(String::valueOf)
-                        .reduce("",(acc, next) -> acc + next + " "));
     }
 }
 
 class LineParser extends DataTypeParser<String> {
+    protected String outputType = "line";
 
     @Override
     protected String parse(String s) {
@@ -111,26 +153,15 @@ class LineParser extends DataTypeParser<String> {
     }
 
     @Override
-    public void sort() {
+    public void sortByNaturalOrder() {
         list.sort((fst, snd) -> Integer.compare(fst.length(), snd.length()));
-    }
-
-    @Override
-    public String output() {
-        return String.format("Total lines: %d.%n" +
-                        "The longest line:%n" +
-                        "%s%n" +
-                        "(%d time(s), %d%%).",
-                getCount(),
-                getMax(),
-                getMaxCount(),
-                getMaxPercentage()
-        );
     }
 }
 
 class WordParser extends DataTypeParser<String> {
 
+    protected String outputType = "word";
+
     @Override
     protected String parse(String s) {
         return s;
@@ -141,33 +172,33 @@ class WordParser extends DataTypeParser<String> {
         list.add(value);
     }
     @Override
-    public void sort() {
+    public void sortByNaturalOrder() {
         list.sort((fst, snd) -> Integer.compare(fst.length(), snd.length()));
     }
-
-    @Override
-    public String output() {
-        return String.format("Total words: %d.%n" +
-                        "The longest word: %s (%d time(s), %d%%).",
-                getCount(),
-                getMax(),
-                getMaxCount(),
-                getMaxPercentage()
-        );
-    }
-
 }
 
 public class Main {
-    public static void main(final String[] args) {
-        if (Arrays.asList(args).contains("-sortIntegers")) {
-            parse("integers");
-        } else if(args.length == 0 || args[0].equals("-dataType")) {
-            parse(args.length == 0 ? "word" : args[1]);
+    private static Map<String, String> parseArgs(String[] args) {
+        Map<String, String> argMap = new HashMap<>(Map.of());
+
+        for (int i = 0; i < args.length; i += 2) {
+            if (args[i].startsWith("-")) {
+                argMap.put(args[i], args[i+1]);
+            }
         }
+        return argMap;
+    }
+    public static void main(final String[] args) {
+        Map<String, String> argsMap = parseArgs(args);
+
+        String dataType = argsMap.getOrDefault("-dataType", "word");
+        String sortingType = argsMap.getOrDefault("-sortingType", "natural");
+
+        parse(dataType, sortingType);
+
     }
 
-    private static void parse(String dataType) {
+    private static void parse(String dataType, String sortingType) {
 
         Parsable parser;
         Scanner scanner = new Scanner(System.in);
@@ -198,7 +229,7 @@ public class Main {
             }
         }
 
-        parser.sort();
+        parser.sort(sortingType);
         System.out.println(parser.output());
     }
 }

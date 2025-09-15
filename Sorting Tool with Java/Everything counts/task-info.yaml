@@ -10,5 +10,8 @@ files:
     visible: false
     learner_created: false
 feedback_link: https://hyperskill.org/projects/45/stages/242/implement#comment
-status: Unchecked
-record: -1
+status: Solved
+feedback:
+  message: Congratulations!
+  time: "Mon, 15 Sep 2025 16:47:20 UTC"
+record: 4
