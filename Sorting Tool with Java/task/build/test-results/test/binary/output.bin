@@ -77,3 +77,17 @@
 44: 1 times, 20%
 22222: 1 times, 20%
 1111: 2 times, 40%
+[1;31m
+Start test 9[0m
+No sorting type defined!
+[1;31m
+Start test 10[0m
+5"-abc" is not a valid parameter. It will be skipped.
+No sorting type defined!
+[1;31m
+Start test 11[0m
+5"-cde" is not a valid parameter. It will be skipped.
+No sorting type defined!
+[1;31m
+Start test 12[0m
+No sorting type defined!

@@ -177,58 +177,102 @@ class WordParser extends DataTypeParser<String> {
     }
 }
 
-public class Main {
-    private static Map<String, String> parseArgs(String[] args) {
-        Map<String, String> argMap = new HashMap<>(Map.of());
+class ArgParser {
+    private static final ArrayList<String> ALLOWED_ARGS = new ArrayList<>(List.of("-dataType", "-sortingType"));
 
-        for (int i = 0; i < args.length; i += 2) {
-            if (args[i].startsWith("-")) {
-                argMap.put(args[i], args[i+1]);
+    private ArrayList<AbstractMap.SimpleEntry<String, Optional<String>>> args = new ArrayList<>();
+
+    public ArgParser(String[] args) throws IllegalArgumentException {
+        for (String arg : args) {
+            if (arg.startsWith("-")) {
+                if (!ALLOWED_ARGS.contains(arg)) {
+                    System.out.println("\"" + arg + "\" is not a valid parameter. It will be skipped.");
+                }
+
+                AbstractMap.SimpleEntry<String, Optional<String>> entry = new AbstractMap.SimpleEntry<>(arg, Optional.empty());
+                this.args.add(entry);
+
+            } else {
+                this.args.getLast().setValue(Optional.of(arg));
             }
         }
-        return argMap;
+        for (AbstractMap.SimpleEntry<String, Optional<String>> arg : this.args) {
+            if (arg.getValue().isEmpty()) {
+                throw new IllegalArgumentException("No " +(arg.getKey().equals("-dataType") ? " data type" : "sorting type") + " defined!");
+            }
+        }
     }
+
+    public String getOrDefault(String key, String defaultString) {
+        Optional<AbstractMap.SimpleEntry<String, Optional<String>>> first = args.stream()
+                .filter(arg -> arg.getKey().equals(key))
+                .findFirst();
+
+        if (first.isEmpty()) {
+            return defaultString;
+        }
+
+        if (first.get().getValue().isEmpty()) {
+            return "";
+        }
+
+        return first.get().getValue().get();
+    }
+}
+
+public class Main {
+
     public static void main(final String[] args) {
-        Map<String, String> argsMap = parseArgs(args);
+        try {
+            ArgParser argParser = new ArgParser(args);
 
-        String dataType = argsMap.getOrDefault("-dataType", "word");
-        String sortingType = argsMap.getOrDefault("-sortingType", "natural");
+            String dataType = argParser.getOrDefault("-dataType", "word");
+            String sortingType = argParser.getOrDefault("-sortingType", "natural");
 
-        parse(dataType, sortingType);
-
+            parse(dataType, sortingType);
+        } catch (IllegalArgumentException e){
+            System.out.println(e.getMessage());
+        }
     }
 
     private static void parse(String dataType, String sortingType) {
-
         Parsable parser;
         Scanner scanner = new Scanner(System.in);
 
-        if (dataType.equals("line")) {
-            parser = new LineParser();
-            while (scanner.hasNextLine()) {
-                String line = scanner.nextLine();
-                parser.addFromString(line);
+        switch (dataType) {
+            case "line" -> {
+                parser = new LineParser();
+                while (scanner.hasNextLine()) {
+                    String line = scanner.nextLine();
+                    parser.addFromString(line);
+                }
             }
-        } else if (dataType.equals("long")) {
-            parser = new LongParser();
-            while (scanner.hasNextLong()) {
-                long number = scanner.nextLong();
-                parser.addFromString(String.valueOf(number));
+            case "long" -> {
+                parser = new LongParser();
+                while (scanner.hasNext()) {
+                    String str = scanner.next();
+                    try {
+                        parser.addFromString(String.valueOf(str));
+                    } catch (NumberFormatException e) {
+                        System.out.println("\"" +str + "\" is not a long. It will be skipped.");
+                    }
+                }
             }
-        } else if (dataType.equals("integers")) {
-            parser = new IntegerParser();
-            while (scanner.hasNext()) {
-                int number = scanner.nextInt();
-                parser.addFromString(String.valueOf(number));
+            case "integers" -> {
+                parser = new IntegerParser();
+                while (scanner.hasNext()) {
+                    int number = scanner.nextInt();
+                    parser.addFromString(String.valueOf(number));
+                }
             }
-        } else {
-            parser = new WordParser();
-            while (scanner.hasNext()) {
-                String word = scanner.next();
-                parser.addFromString(word);
+            default -> {
+                parser = new WordParser();
+                while (scanner.hasNext()) {
+                    String word = scanner.next();
+                    parser.addFromString(word);
+                }
             }
         }
-
         parser.sort(sortingType);
         System.out.println(parser.output());
     }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="common.SortingToolStage4Test" tests="1" skipped="0" failures="0" errors="0" timestamp="2025-09-15T16:47:20" hostname="Robs-Air" time="0.063">
+<testsuite name="common.SortingToolStage5Test" tests="1" skipped="0" failures="0" errors="0" timestamp="2025-09-15T20:44:50" hostname="Robs-Air" time="0.106">
   <properties/>
-  <testcase name="start" classname="common.SortingToolStage4Test" time="0.063"/>
+  <testcase name="start" classname="common.SortingToolStage5Test" time="0.106"/>
   <system-out><![CDATA[?[1;31m
 Start test 1?[0m
 > 1 -2   333 4
@@ -81,6 +81,20 @@ Total numbers: 5.
 44: 1 times, 20%
 22222: 1 times, 20%
 1111: 2 times, 40%
+?[1;31m
+Start test 9?[0m
+No sorting type defined!
+?[1;31m
+Start test 10?[0m
+"-abc" is not a valid parameter. It will be skipped.
+No sorting type defined!
+?[1;31m
+Start test 11?[0m
+"-cde" is not a valid parameter. It will be skipped.
+No sorting type defined!
+?[1;31m
+Start test 12?[0m
+No sorting type defined!
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
